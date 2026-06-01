@@ -1,3 +1,14 @@
 <resources>
     <string name="app_name">Sbriga</string>
+
+    <!-- Appointments screen -->
+    <string name="appointments_title">I tuoi appuntamenti</string>
+    <string name="ask_sbriga">Chiedi a Sbriga</string>
+
+    <!-- Chat screen -->
+    <string name="chat_title">Sbriga</string>
+    <string name="chat_input_hint">Scrivi cosa vuoi spostare…</string>
+    <string name="send">Invia</string>
+    <string name="back">Indietro</string>
+    <string name="view_appointment">Vedi appuntamento</string>
 </resources>
