@@ -21,7 +21,11 @@ data class ChatUiState(
     val messages: List<ChatMessage> = emptyList(),
     val steps: List<AgentStep> = emptyList(),
     val isWorking: Boolean = false,
-    val showConfirmation: Boolean = false
+    val showConfirmation: Boolean = false,
+    /** True finché il modello non è caricato (warmUp). Col Fake dura pochissimo. */
+    val isModelLoading: Boolean = true,
+    /** Messaggio d'errore se il caricamento del modello fallisce (es. `.task` assente). */
+    val modelError: String? = null
 )
 
 /**
@@ -48,9 +52,30 @@ class ChatViewModel(
     )
     val uiState: StateFlow<ChatUiState> = _uiState.asStateFlow()
 
+    init {
+        // Carica il modello in background. Col Fake è quasi istantaneo; col modello reale è
+        // lento e può fallire (es. `.task` assente sul device). L'input resta bloccato finché
+        // non è pronto (vedi [ChatScreen]).
+        viewModelScope.launch(Dispatchers.Default) {
+            val result = runCatching { orchestrator.warmUp() }
+            _uiState.update {
+                it.copy(
+                    isModelLoading = false,
+                    modelError = if (result.isFailure) {
+                        "Impossibile caricare il modello on-device. Verifica di aver caricato " +
+                            "il file .task sul device (adb push, vedi CLAUDE.md)."
+                    } else {
+                        null
+                    }
+                )
+            }
+        }
+    }
+
     fun sendMessage(text: String) {
         val trimmed = text.trim()
-        if (trimmed.isEmpty() || _uiState.value.isWorking) return
+        val state = _uiState.value
+        if (trimmed.isEmpty() || state.isWorking || state.isModelLoading || state.modelError != null) return
 
         val userMessage = ChatMessage(UUID.randomUUID().toString(), ChatRole.USER, trimmed)
         history.add(Turn.User(trimmed))

@@ -26,6 +26,13 @@ class AgentOrchestrator(
     }
 
     /**
+     * Carica il modello (delega a [LlmEngine.warmUp]). Per il Fake è quasi istantaneo; per
+     * il modello reale è lento e può lanciare se il `.task` non è sul device. La UI passa
+     * sempre da qui, senza toccare direttamente l'[LlmEngine] (convenzione MVVM di CLAUDE.md).
+     */
+    suspend fun warmUp() = llmEngine.warmUp()
+
+    /**
      * Esegue un turno dell'agente: gira finché non produce un messaggio per l'utente
      * (say/final), sfora il guardrail, o fallisce il parsing troppe volte.
      */

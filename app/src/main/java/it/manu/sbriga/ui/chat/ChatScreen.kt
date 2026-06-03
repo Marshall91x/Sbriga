@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -74,40 +75,88 @@ fun ChatScreen(
         }
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxWidth().weight(1f).padding(horizontal = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp)
-            ) {
-                items(state.messages, key = { it.id }) { message ->
-                    MessageBubble(message)
-                }
-                if (state.steps.isNotEmpty()) {
-                    item(key = "timeline") {
-                        AgentStepTimeline(
-                            steps = state.steps,
-                            modifier = Modifier.fillMaxWidth().padding(end = 48.dp)
-                        )
+            Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp)
+                ) {
+                    items(state.messages, key = { it.id }) { message ->
+                        MessageBubble(message)
+                    }
+                    if (state.steps.isNotEmpty()) {
+                        item(key = "timeline") {
+                            AgentStepTimeline(
+                                steps = state.steps,
+                                modifier = Modifier.fillMaxWidth().padding(end = 48.dp)
+                            )
+                        }
+                    }
+                    if (state.modelError != null) {
+                        item(key = "model_error") {
+                            ModelErrorCard(message = state.modelError!!)
+                        }
+                    }
+                    if (state.showConfirmation) {
+                        item(key = "confirmation") {
+                            ConfirmationCard(onViewAppointment = onBack)
+                        }
                     }
                 }
-                if (state.showConfirmation) {
-                    item(key = "confirmation") {
-                        ConfirmationCard(onViewAppointment = onBack)
-                    }
+
+                // Overlay di caricamento del modello (warmUp). Col Fake compare appena.
+                if (state.isModelLoading) {
+                    ModelLoadingOverlay()
                 }
             }
 
             ChatInputBar(
                 value = input,
                 onValueChange = { input = it },
-                enabled = !state.isWorking,
+                enabled = !state.isWorking && !state.isModelLoading && state.modelError == null,
                 onSend = {
                     viewModel.sendMessage(input)
                     input = ""
                 }
             )
         }
+    }
+}
+
+@Composable
+private fun ModelLoadingOverlay() {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            CircularProgressIndicator()
+            Text(
+                text = "Preparo l'assistente…",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun ModelErrorCard(message: String) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.errorContainer,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onErrorContainer,
+            modifier = Modifier.padding(16.dp)
+        )
     }
 }
 

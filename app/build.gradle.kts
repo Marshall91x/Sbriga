@@ -68,6 +68,9 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
 
+    // AI on-device (M3): MediaPipe LLM Inference. Tutti i tipi restano in MediaPipeLlmEngine.
+    implementation(libs.mediapipe.tasks.genai)
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
